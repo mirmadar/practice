@@ -1,11 +1,11 @@
 package org.example.service;
 
 import org.example.exception.OutOfStockException;
-import org.example.model.Order;
-import org.example.model.User;
-import org.example.repo.OrderRepo;
-import org.example.repo.StockRepo;
-import org.example.repo.UserRepo;
+import org.example.model.OrderDto;
+import org.example.model.UserDto;
+import org.example.repository.OrderRepository;
+import org.example.repository.StockRepository;
+import org.example.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -30,9 +30,9 @@ public class OrderServiceConcurrencyTest {
 
     @BeforeEach
     void setUp() {
-        userService = new UserService(new UserRepo());
-        stockService = new StockService(new StockRepo());
-        orderService = new OrderService(new OrderRepo(), userService, stockService);
+        userService = new UserService(new UserRepository());
+        stockService = new StockService(new StockRepository());
+        orderService = new OrderService(new OrderRepository(), userService, stockService);
     }
 
     // В отдельном тесте оставить одну кружку. Сначала оформить покупки A и B по очереди,
@@ -41,8 +41,8 @@ public class OrderServiceConcurrencyTest {
     @Test
     void oneItemTwoBuyersSequentially() {
         stockService.addProduct("mug", 1);
-        User userA = userService.createUser("A");
-        User userB = userService.createUser("B");
+        UserDto userA = userService.createUser("A");
+        UserDto userB = userService.createUser("B");
 
         orderService.createOrder(userA.getId(), "mug", 1);
         assertThrows(OutOfStockException.class, () -> orderService.createOrder(userB.getId(),
@@ -56,14 +56,15 @@ public class OrderServiceConcurrencyTest {
     @Test
     void oneItemTwoBuyersConcurrently() throws ExecutionException, InterruptedException {
         stockService.addProduct("mug", 1);
-        User userA = userService.createUser("A");
-        User userB = userService.createUser("B");
+        UserDto userA = userService.createUser("A");
+        UserDto userB = userService.createUser("B");
         int successOrder = 0;
 
         try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
-            CountDownLatch start = new CountDownLatch(1);
+            CountDownLatch start = new CountDownLatch(2);
 
             Callable<Boolean> taskA = () -> {
+                start.countDown();
                 start.await();
 
                 try {
@@ -75,6 +76,7 @@ public class OrderServiceConcurrencyTest {
             };
 
             Callable<Boolean> taskB = () -> {
+                start.countDown();
                 start.await();
 
                 try {
@@ -87,8 +89,6 @@ public class OrderServiceConcurrencyTest {
 
             Future<Boolean> futureA = executor.submit(taskA);
             Future<Boolean> futureB = executor.submit(taskB);
-
-            start.countDown();
 
             boolean resultA = futureA.get();
             boolean resultB = futureB.get();
@@ -110,20 +110,20 @@ public class OrderServiceConcurrencyTest {
     @Test
     void hundredUsersAndTenMugsPlatformThreads() throws ExecutionException, InterruptedException {
         try (ExecutorService executor = Executors.newFixedThreadPool(10)) {
-            hundredUsersAndTenMugsHelper(executor);
+            hundredUsersAndTenMugsHelper(executor, 10);
         }
     }
 
     @Test
     void hundredUsersAndTenMugsVirtualThreads() throws ExecutionException, InterruptedException {
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            hundredUsersAndTenMugsHelper(executor);
+            hundredUsersAndTenMugsHelper(executor, 100);
         }
     }
 
-    private void hundredUsersAndTenMugsHelper(ExecutorService executor) throws ExecutionException, InterruptedException {
+    private void hundredUsersAndTenMugsHelper(ExecutorService executor, int numberOfTasks) throws ExecutionException, InterruptedException {
         stockService.addProduct("mug", 10);
-        List<User> users = new ArrayList<>();
+        List<UserDto> users = new ArrayList<>();
         int successOrder = 0;
         int failedOrder = 0;
 
@@ -131,11 +131,12 @@ public class OrderServiceConcurrencyTest {
             users.add(userService.createUser("user" + i));
         }
 
-        CountDownLatch start = new CountDownLatch(1);
+        CountDownLatch start = new CountDownLatch(numberOfTasks);
         List<Future<Boolean>> futureList = new ArrayList<>();
 
-        for (User user : users) {
+        for (UserDto user : users) {
             Callable<Boolean> task = () -> {
+                start.countDown();
                 start.await();
                 try {
                     orderService.createOrder(user.getId(), "mug", 1);
@@ -147,7 +148,6 @@ public class OrderServiceConcurrencyTest {
 
             futureList.add(executor.submit(task));
         }
-        start.countDown();
 
         for (Future<Boolean> future : futureList) {
             if (future.get())
@@ -162,10 +162,10 @@ public class OrderServiceConcurrencyTest {
 
         int orderCount = 0;
         Set<Long> orderIds = new HashSet<>();
-        for (User user : users) {
+        for (UserDto user : users) {
             orderCount += orderService.getAllUserOrders(user.getId()).size();
 
-            for (Order userOrder : orderService.getAllUserOrders(user.getId())) {
+            for (OrderDto userOrder : orderService.getAllUserOrders(user.getId())) {
                 orderIds.add(userOrder.getId());
             }
         }

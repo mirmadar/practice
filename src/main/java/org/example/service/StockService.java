@@ -3,18 +3,18 @@ package org.example.service;
 import org.example.exception.InvalidQuantityException;
 import org.example.exception.OutOfStockException;
 import org.example.exception.ProductNotFoundException;
-import org.example.repo.StockRepo;
+import org.example.repository.StockRepository;
 
 public class StockService {
 
-    private final StockRepo stockRepo;
+    private final StockRepository stockRepository;
 
-    public StockService(StockRepo stockRepository) {
-        this.stockRepo = stockRepository;
+    public StockService(StockRepository stockRepository) {
+        this.stockRepository = stockRepository;
     }
 
-    public synchronized Integer getStockBalance(String product) {
-        Integer balance = stockRepo.findBalanceByProduct(product);
+    public Integer getStockBalance(String product) {
+        Integer balance = stockRepository.findBalanceByProduct(product);
 
         if (balance == null)
             throw new ProductNotFoundException("there is no such product: " + product);
@@ -27,14 +27,14 @@ public class StockService {
         if (quantity <= 0)
             throw new InvalidQuantityException("quantity have to be positive number");
 
-        synchronized (this) {
-            Integer balance = stockRepo.findBalanceByProduct(product);
+        stockRepository.changeBalance(product, (key, balance) -> {
 
             if (balance == null)
                 balance = 0;
 
-            stockRepo.save(product, balance + quantity);
-        }
+            return balance + quantity;
+        });
+
     }
 
     public void reduceProduct(String product, int quantity) {
@@ -42,17 +42,15 @@ public class StockService {
         if (quantity <= 0)
             throw new InvalidQuantityException("quantity have to be positive number");
 
-        synchronized (this) {
-            Integer balance = stockRepo.findBalanceByProduct(product);
-
+        stockRepository.changeBalance(product, (key, balance) -> {
             if (balance == null)
                 throw new ProductNotFoundException("there is no such product: " + product);
 
             if (quantity > balance)
                 throw new OutOfStockException("you can't reduce more items than available");
 
-            stockRepo.save(product, balance - quantity);
-        }
+            return balance - quantity;
+        });
     }
 }
 

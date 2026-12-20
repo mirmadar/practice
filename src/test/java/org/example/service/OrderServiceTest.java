@@ -6,12 +6,11 @@ import org.example.exception.OrderNotFoundException;
 import org.example.exception.OutOfStockException;
 import org.example.exception.ProductNotFoundException;
 import org.example.exception.UserNotFoundException;
-import org.example.model.Order;
-import org.example.model.OrderStatus;
-import org.example.model.User;
-import org.example.repo.OrderRepo;
-import org.example.repo.StockRepo;
-import org.example.repo.UserRepo;
+import org.example.model.OrderDto;
+import org.example.model.UserDto;
+import org.example.repository.OrderRepository;
+import org.example.repository.StockRepository;
+import org.example.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -32,9 +31,9 @@ class OrderServiceTest {
 
     @BeforeEach
     void setUp() {
-        userService = new UserService(new UserRepo());
-        stockService = new StockService(new StockRepo());
-        orderService = new OrderService(new OrderRepo(), userService, stockService);
+        userService = new UserService(new UserRepository());
+        stockService = new StockService(new StockRepository());
+        orderService = new OrderService(new OrderRepository(), userService, stockService);
     }
 
     // На складе пять кружек. Покупатель A дважды заказывает по две кружки.
@@ -43,10 +42,10 @@ class OrderServiceTest {
     @Test
     void duplicateOrderBySingleUser() {
         stockService.addProduct("mug", 5);
-        User userA = userService.createUser("A");
+        UserDto userA = userService.createUser("A");
 
-        Order firstOrder = orderService.createOrder(userA.getId(), "mug", 2);
-        Order secondOrder = orderService.createOrder(userA.getId(), "mug", 2);
+        OrderDto firstOrder = orderService.createOrder(userA.getId(), "mug", 2);
+        OrderDto secondOrder = orderService.createOrder(userA.getId(), "mug", 2);
 
         assertEquals(1, stockService.getStockBalance("mug"));
 
@@ -55,12 +54,12 @@ class OrderServiceTest {
         assertEquals(userA, firstOrder.getUser());
         assertEquals("mug", firstOrder.getOrderItem().getProduct());
         assertEquals(2, firstOrder.getOrderItem().getQuantity());
-        assertEquals(OrderStatus.CREATED, firstOrder.getStatus());
+        assertEquals(OrderDto.OrderStatus.CREATED, firstOrder.getStatus());
 
         assertEquals(userA, secondOrder.getUser());
         assertEquals("mug", secondOrder.getOrderItem().getProduct());
         assertEquals(2, secondOrder.getOrderItem().getQuantity());
-        assertEquals(OrderStatus.CREATED, secondOrder.getStatus());
+        assertEquals(OrderDto.OrderStatus.CREATED, secondOrder.getStatus());
     }
 
     // Найти первый заказ по номеру, оплатить его дважды и заново прочитать оба заказа.
@@ -68,19 +67,19 @@ class OrderServiceTest {
     @Test
     void doublePaymentForSingleOrder() {
         stockService.addProduct("mug", 5);
-        User userA = userService.createUser("A");
+        UserDto userA = userService.createUser("A");
 
-        Order firstOrder = orderService.createOrder(userA.getId(), "mug", 2);
-        Order secondOrder = orderService.createOrder(userA.getId(), "mug", 2);
+        OrderDto firstOrder = orderService.createOrder(userA.getId(), "mug", 2);
+        OrderDto secondOrder = orderService.createOrder(userA.getId(), "mug", 2);
 
         orderService.payOrder(firstOrder.getId());
         assertThrows(OrderAlreadyPaidException.class, () -> orderService.payOrder(firstOrder.getId()));
 
-        Order paidOrder = orderService.getOrder(firstOrder.getId());
-        Order notPaidOrder = orderService.getOrder(secondOrder.getId());
+        OrderDto paidOrder = orderService.getOrder(firstOrder.getId());
+        OrderDto notPaidOrder = orderService.getOrder(secondOrder.getId());
 
-        assertEquals(OrderStatus.PAID, paidOrder.getStatus());
-        assertEquals(OrderStatus.CREATED, notPaidOrder.getStatus());
+        assertEquals(OrderDto.OrderStatus.PAID, paidOrder.getStatus());
+        assertEquals(OrderDto.OrderStatus.CREATED, notPaidOrder.getStatus());
 
         assertEquals(1, stockService.getStockBalance("mug"));
     }
@@ -90,14 +89,14 @@ class OrderServiceTest {
     @Test
     void userAHasTwoOrdersAndUserBHasNone() {
         stockService.addProduct("mug", 5);
-        User userA = userService.createUser("A");
-        User userB = userService.createUser("B");
+        UserDto userA = userService.createUser("A");
+        UserDto userB = userService.createUser("B");
 
         orderService.createOrder(userA.getId(), "mug", 2);
         orderService.createOrder(userA.getId(), "mug", 2);
 
-        List<Order> userAOrders = orderService.getAllUserOrders(userA.getId());
-        List<Order> userBOrders = orderService.getAllUserOrders(userB.getId());
+        List<OrderDto> userAOrders = orderService.getAllUserOrders(userA.getId());
+        List<OrderDto> userBOrders = orderService.getAllUserOrders(userB.getId());
 
         assertEquals(2, userAOrders.size());
         assertTrue(userBOrders.isEmpty());
@@ -109,15 +108,15 @@ class OrderServiceTest {
     @Test
     void orderIdsAreUnique() {
         stockService.addProduct("mug", 5);
-        User userA = userService.createUser("A");
+        UserDto userA = userService.createUser("A");
 
         orderService.createOrder(userA.getId(), "mug", 2);
         orderService.createOrder(userA.getId(), "mug", 2);
 
-        List<Order> userAOrders = orderService.getAllUserOrders(userA.getId());
+        List<OrderDto> userAOrders = orderService.getAllUserOrders(userA.getId());
         Set<Long> orderIds = new HashSet<>();
 
-        for (Order order : userAOrders) {
+        for (OrderDto order : userAOrders) {
             orderIds.add(order.getId());
         }
 
@@ -130,7 +129,7 @@ class OrderServiceTest {
     @Test
     void invalidQuantityForOrder() {
         stockService.addProduct("mug", 1);
-        User userA = userService.createUser("A");
+        UserDto userA = userService.createUser("A");
 
         assertThrows(InvalidQuantityException.class, () -> orderService.createOrder(userA.getId(),
                 "mug", 0));
@@ -142,7 +141,7 @@ class OrderServiceTest {
     @Test
     void unavailableQuantityForOrder() {
         stockService.addProduct("mug", 1);
-        User userA = userService.createUser("A");
+        UserDto userA = userService.createUser("A");
 
         assertThrows(OutOfStockException.class, () -> orderService.createOrder(userA.getId(),
                 "mug", 2));
@@ -156,7 +155,7 @@ class OrderServiceTest {
     @Test
     void unknownProduct() {
         stockService.addProduct("mug", 1);
-        User userA = userService.createUser("A");
+        UserDto userA = userService.createUser("A");
 
         assertThrows(ProductNotFoundException.class, () -> orderService.createOrder(userA.getId(),
                 "cup", 1));
@@ -168,7 +167,7 @@ class OrderServiceTest {
     @Test
     void unknownUser() {
         stockService.addProduct("mug", 1);
-        User userA = userService.createUser("A");
+        UserDto userA = userService.createUser("A");
 
         assertThrows(UserNotFoundException.class, () -> orderService.createOrder(100L,
                 "mug", 1));
