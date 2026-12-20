@@ -1,0 +1,37 @@
+package org.example.repository;
+
+import org.example.model.OrderDto;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiFunction;
+
+public class OrderRepository {
+    private final Map<Long, OrderDto> orders = new ConcurrentHashMap<>();
+
+    public Optional<OrderDto> findOrderById(Long id) {
+        return Optional.ofNullable(orders.get(id));
+    }
+
+    public List<OrderDto> findOrdersByUserId(Long id) {
+        List<OrderDto> userOrders = new ArrayList<>();
+
+        for (OrderDto order : orders.values()) {
+            if (order.getUser().getId().equals(id))
+                userOrders.add(order);
+        }
+
+        return userOrders;
+    }
+
+    public void save(OrderDto order) {
+        orders.put(order.getId(), order);
+    }
+
+    public void changeStatus(Long orderId, BiFunction<Long, OrderDto, OrderDto> rule) {
+        orders.compute(orderId, rule);
+    }
+}
