@@ -36,4 +36,8 @@ public class OrderRepository {
     public OrderDto changeStatus(Long orderId, BiFunction<Long, OrderDto, OrderDto> rule) {
         return orders.compute(orderId, rule);
     }
+
+    public void clear() {
+        orders.clear();
+    }
 }

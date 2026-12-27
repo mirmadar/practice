@@ -7,17 +7,19 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Configuration
 @Profile({"stock-1", "stock-2"})
-public class DataInitializer {
+public class DataConfig {
 
     @Bean
     public CommandLineRunner initData(UserService userService, StockService stockService,
-                                      @Value("${app.initial-stock}") int initialStock) {
+                                      @Value("${app.initial-stock}") int initialStock,
+                                      PasswordEncoder encoder) {
         return args -> {
-            userService.createUser("A");
-            userService.createUser("B");
+            userService.createUser("A", encoder.encode("12345"));
+            userService.createUser("B", encoder.encode("qwert"));
             stockService.addProduct("Mug", initialStock);
         };
     }

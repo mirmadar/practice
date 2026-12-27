@@ -17,4 +17,8 @@ public class StockRepository {
     public void changeBalance(String product, BiFunction<String, Integer, Integer> rule) {
         stockBalance.compute(product, rule);
     }
+
+    public void clear() {
+        stockBalance.clear();
+    }
 }

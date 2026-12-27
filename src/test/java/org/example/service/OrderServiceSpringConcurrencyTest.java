@@ -3,10 +3,13 @@ package org.example.service;
 import org.example.dto.OrderDto;
 import org.example.dto.UserDto;
 import org.example.exception.OutOfStockException;
+import org.example.repository.OrderRepository;
+import org.example.repository.StockRepository;
+import org.example.repository.UserRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.util.ArrayList;
@@ -25,7 +28,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @SpringBootTest
 @ActiveProfiles("test")
-@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 public class OrderServiceSpringConcurrencyTest {
     @Autowired
     private UserService userService;
@@ -33,6 +35,19 @@ public class OrderServiceSpringConcurrencyTest {
     private StockService stockService;
     @Autowired
     private OrderService orderService;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private StockRepository stockRepository;
+    @Autowired
+    private OrderRepository orderRepository;
+
+    @AfterEach
+    void cleanUp() {
+        userRepository.clear();
+        stockRepository.clear();
+        orderRepository.clear();
+    }
 
     // В отдельном тесте оставить одну кружку. Сначала оформить покупки A и B по очереди,
     // затем на исходных данных запустить обе одновременно. В первом случае покупает A,
@@ -40,8 +55,8 @@ public class OrderServiceSpringConcurrencyTest {
     @Test
     void springOneItemTwoBuyersSequentially() {
         stockService.addProduct("mug", 1);
-        UserDto userA = userService.createUser("A");
-        UserDto userB = userService.createUser("B");
+        UserDto userA = userService.createUser("A", "123");
+        UserDto userB = userService.createUser("B", "123");
 
         orderService.createOrder(userA.getId(), "mug", 1);
         assertThrows(OutOfStockException.class, () -> orderService.createOrder(userB.getId(),
@@ -55,8 +70,8 @@ public class OrderServiceSpringConcurrencyTest {
     @Test
     void springOneItemTwoBuyersConcurrently() throws ExecutionException, InterruptedException {
         stockService.addProduct("mug", 1);
-        UserDto userA = userService.createUser("A");
-        UserDto userB = userService.createUser("B");
+        UserDto userA = userService.createUser("A", "123");
+        UserDto userB = userService.createUser("B", "123");
         int successOrder = 0;
 
         try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
@@ -127,7 +142,7 @@ public class OrderServiceSpringConcurrencyTest {
         int failedOrder = 0;
 
         for (int i = 0; i < 100; i++) {
-            users.add(userService.createUser("user" + i));
+            users.add(userService.createUser("user" + i, "123"));
         }
 
         CountDownLatch start = new CountDownLatch(numberOfTasks);

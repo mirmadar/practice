@@ -26,8 +26,8 @@ public class UserService {
                 .orElseThrow(() -> new UserNotFoundException(username));
     }
 
-    public UserDto createUser(String username) {
-        UserDto user = new UserDto(userIdCounter.incrementAndGet(), username);
+    public UserDto createUser(String username, String password) {
+        UserDto user = new UserDto(userIdCounter.incrementAndGet(), username, password);
         userRepository.save(user);
 
         return user;

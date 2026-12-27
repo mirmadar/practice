@@ -13,4 +13,6 @@ public class UserDto {
     @EqualsAndHashCode.Include
     private final Long id;
     private final String username;
+    @ToString.Exclude
+    private final String password;
 }
