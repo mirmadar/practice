@@ -1,9 +1,12 @@
 package org.example.repository;
 
+import org.springframework.stereotype.Repository;
+
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
 
+@Repository
 public class StockRepository {
     private final Map<String, Integer> stockBalance = new ConcurrentHashMap<>();
 

@@ -1,8 +1,8 @@
 package org.example.service;
 
+import org.example.dto.OrderDto;
+import org.example.dto.UserDto;
 import org.example.exception.OutOfStockException;
-import org.example.model.OrderDto;
-import org.example.model.UserDto;
 import org.example.repository.OrderRepository;
 import org.example.repository.StockRepository;
 import org.example.repository.UserRepository;

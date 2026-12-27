@@ -1,13 +1,13 @@
 package org.example.service;
 
+import org.example.dto.OrderDto;
+import org.example.dto.UserDto;
 import org.example.exception.InvalidQuantityException;
 import org.example.exception.OrderAlreadyPaidException;
 import org.example.exception.OrderNotFoundException;
 import org.example.exception.OutOfStockException;
 import org.example.exception.ProductNotFoundException;
 import org.example.exception.UserNotFoundException;
-import org.example.model.OrderDto;
-import org.example.model.UserDto;
 import org.example.repository.OrderRepository;
 import org.example.repository.StockRepository;
 import org.example.repository.UserRepository;
@@ -72,11 +72,11 @@ class OrderServiceTest {
         OrderDto firstOrder = orderService.createOrder(userA.getId(), "mug", 2);
         OrderDto secondOrder = orderService.createOrder(userA.getId(), "mug", 2);
 
-        orderService.payOrder(firstOrder.getId());
-        assertThrows(OrderAlreadyPaidException.class, () -> orderService.payOrder(firstOrder.getId()));
+        orderService.payOrder(firstOrder.getId(), userA.getId());
+        assertThrows(OrderAlreadyPaidException.class, () -> orderService.payOrder(firstOrder.getId(), userA.getId()));
 
-        OrderDto paidOrder = orderService.getOrder(firstOrder.getId());
-        OrderDto notPaidOrder = orderService.getOrder(secondOrder.getId());
+        OrderDto paidOrder = orderService.getOrderById(firstOrder.getId());
+        OrderDto notPaidOrder = orderService.getOrderById(secondOrder.getId());
 
         assertEquals(OrderDto.OrderStatus.PAID, paidOrder.getStatus());
         assertEquals(OrderDto.OrderStatus.CREATED, notPaidOrder.getStatus());
@@ -101,7 +101,7 @@ class OrderServiceTest {
         assertEquals(2, userAOrders.size());
         assertTrue(userBOrders.isEmpty());
 
-        assertThrows(OrderNotFoundException.class, () -> orderService.getOrder(345L));
+        assertThrows(OrderNotFoundException.class, () -> orderService.getOrderById(345L));
     }
 
     // В тесте собрать номера покупок A и проверить, что среди них нет повторов.

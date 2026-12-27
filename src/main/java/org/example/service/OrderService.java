@@ -1,14 +1,17 @@
 package org.example.service;
 
+import org.example.dto.OrderDto;
+import org.example.dto.UserDto;
+import org.example.exception.AccessDeniedException;
 import org.example.exception.OrderAlreadyPaidException;
 import org.example.exception.OrderNotFoundException;
-import org.example.model.OrderDto;
-import org.example.model.UserDto;
 import org.example.repository.OrderRepository;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
+@Service
 public class OrderService {
     private final OrderRepository orderRepository;
     private final UserService userService;
@@ -21,18 +24,30 @@ public class OrderService {
         this.stockService = stockService;
     }
 
-    public OrderDto getOrder(Long orderId) {
+    public OrderDto getOrderById(Long orderId) {
         return orderRepository.findOrderById(orderId)
-                .orElseThrow(() -> new OrderNotFoundException("order not found"));
+                .orElseThrow(() -> new OrderNotFoundException(orderId));
     }
 
     public List<OrderDto> getAllUserOrders(Long userId) {
-        userService.getUser(userId);
+        userService.getUserById(userId);
         return orderRepository.findOrdersByUserId(userId);
     }
 
+
+    public OrderDto getOrderForUser(Long orderId, Long userId) {
+        OrderDto order = getOrderById(orderId);
+        if (!order.getUser().getId().equals(userId))
+            throw new AccessDeniedException();
+        else return order;
+    }
+
+    public OrderDto.OrderStatus getOrderStatus(Long orderId, Long userId) {
+        return getOrderForUser(orderId, userId).getStatus();
+    }
+
     public OrderDto createOrder(Long userId, String product, int quantity) {
-        UserDto user = userService.getUser(userId);
+        UserDto user = userService.getUserById(userId);
 
         stockService.reduceProduct(product, quantity);
 
@@ -44,13 +59,14 @@ public class OrderService {
         return order;
     }
 
-    public void payOrder(Long orderId) {
-        orderRepository.changeStatus(orderId, (key, order) -> {
+    public OrderDto payOrder(Long orderId, Long userId) {
+        getOrderForUser(orderId, userId);
+        return orderRepository.changeStatus(orderId, (key, order) -> {
             if (order == null)
-                throw new OrderNotFoundException("order not found");
+                throw new OrderNotFoundException(orderId);
 
             if (order.getStatus() == OrderDto.OrderStatus.PAID)
-                throw new OrderAlreadyPaidException("this order already paid");
+                throw new OrderAlreadyPaidException(orderId);
 
             order.setStatus(OrderDto.OrderStatus.PAID);
             return order;

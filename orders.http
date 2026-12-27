@@ -1,0 +1,197 @@
+@host = http://localhost:8080
+@product = Mug
+
+### A создает заказ
+# Ожидается: 201
+# @name createOrderA
+POST {{host}}/api/orders
+Authorization: Basic A:12345
+Content-Type: application/json
+Accept: application/json
+
+{
+  "product": "{{product}}",
+  "quantity": 1
+}
+
+### A получает список своих заказов
+# Ожидается: 200, один заказ в списке
+GET {{host}}/api/orders
+Authorization: Basic A:12345
+Accept: application/json
+
+### B получает список своих заказов
+# Ожидается: 200, пустой список
+GET {{host}}/api/orders
+Authorization: Basic B:qwert
+Accept: application/json
+
+### B создает заказ
+# Ожидается: 201, odrerId отличается от orderId заказа A
+# @name createOrderB
+POST {{host}}/api/orders
+Authorization: Basic B:qwert
+Content-Type: application/json
+Accept: application/json
+
+{
+  "product": "{{product}}",
+  "quantity": 1
+}
+
+### B получает список своих заказов
+# Ожидается: 200, один заказ в списке, orderId отличается от orderId заказа A
+GET {{host}}/api/orders
+Authorization: Basic B:qwert
+Accept: application/json
+
+### A получает заказ по orderId
+# Ожидается: 200
+GET {{host}}/api/orders/{{createOrderA.response.body.orderId}}
+Authorization: Basic A:12345
+Accept: application/json
+
+### B получает заказ по orderId
+# Ожидается: 200, orderId отличается от orderId заказа A
+GET {{host}}/api/orders/{{createOrderB.response.body.orderId}}
+Authorization: Basic B:qwert
+Accept: application/json
+
+### A смотрит статус своего заказа
+# Ожидается: 200, статус заказа CREATED
+GET {{host}}/api/orders/{{createOrderA.response.body.orderId}}/status
+Authorization: Basic A:12345
+Accept: application/json
+
+### B смотрит статус своего заказа
+# Ожидается: 200, статус заказа CREATED
+GET {{host}}/api/orders/{{createOrderB.response.body.orderId}}/status
+Authorization: Basic B:qwert
+Accept: application/json
+
+### Неавторизованный пользователь пытается получить список заказов
+# Ожидается: 401
+GET {{host}}/api/orders
+Accept: application/json
+
+### Неавторизованный пользователь пытается создать заказ
+# Ожидается: 401
+POST {{host}}/api/orders
+Content-Type: application/json
+Accept: application/json
+
+{
+  "product": "{{product}}",
+  "quantity": 1
+}
+
+### Неавторизованный пользователь пытается получить заказ по orderId
+# Ожидается: 401
+GET {{host}}/api/orders/{{createOrderA.response.body.orderId}}
+Accept: application/json
+
+### Неавторизованный пользователь пытается получить статус заказа
+# Ожидается: 401
+GET {{host}}/api/orders/{{createOrderA.response.body.orderId}}/status
+Accept: application/json
+
+### A оплачивает свой заказ
+# Ожидается: 200, статус заказа PAID
+POST {{host}}/api/orders/{{createOrderA.response.body.orderId}}/pay
+Authorization: Basic A:12345
+Accept: application/json
+
+### A смотрит статус своего заказа после оплаты
+# Ожидается: 200, статус заказа PAID
+GET {{host}}/api/orders/{{createOrderA.response.body.orderId}}/status
+Authorization: Basic A:12345
+Accept: application/json
+
+### B пытается оплатить заказ A
+# Ожидается: 403
+POST {{host}}/api/orders/{{createOrderA.response.body.orderId}}/pay
+Authorization: Basic B:qwert
+Accept: application/json
+
+### B пытается получить заказ A по orderId
+# Ожидается: 403
+GET {{host}}/api/orders/{{createOrderA.response.body.orderId}}
+Authorization: Basic B:qwert
+Accept: application/json
+
+### B пытается получить статус заказа A
+# Ожидается: 403
+GET {{host}}/api/orders/{{createOrderA.response.body.orderId}}/status
+Authorization: Basic B:qwert
+Accept: application/json
+
+### A заказывает неверное количество товара
+# Ожидается: 400
+POST {{host}}/api/orders
+Authorization: Basic A:12345
+Content-Type: application/json
+Accept: application/json
+
+{
+  "product": "{{product}}",
+  "quantity": 0
+}
+
+### A заказывает товар с пустым названием
+# Ожидается: 400
+POST {{host}}/api/orders
+Authorization: Basic A:12345
+Content-Type: application/json
+Accept: application/json
+
+{
+  "product": "",
+  "quantity": 1
+}
+
+### A заказывает несуществующий товар
+# Ожидается: 404
+POST {{host}}/api/orders
+Authorization: Basic A:12345
+Content-Type: application/json
+Accept: application/json
+
+{
+  "product": "spoon",
+  "quantity": 1
+}
+
+### A пытается получить заказ с несуществующим orderId
+# Ожидается: 404
+GET {{host}}/api/orders/6
+Authorization: Basic A:12345
+Accept: application/json
+
+### A пытается оплатить заказ повторно
+# Ожидается: 409
+POST {{host}}/api/orders/{{createOrderA.response.body.orderId}}/pay
+Authorization: Basic A:12345
+Accept: application/json
+
+### A пытается оплатить заказ с неверным orderId
+# Ожидается: 404
+POST {{host}}/api/orders/6/pay
+Authorization: Basic A:12345
+Accept: application/json
+
+### Повторная проверка статуса заказа A
+# Ожидается: 200, статус заказа PAID
+GET {{host}}/api/orders/{{createOrderA.response.body.orderId}}/status
+Authorization: Basic A:12345
+Accept: application/json
+
+### Повторная проверка статуса заказа B
+# Ожидается: 200, статус заказа CREATED
+GET {{host}}/api/orders/{{createOrderB.response.body.orderId}}/status
+Authorization: Basic B:qwert
+Accept: application/json
+
+### Проверка склада после созданных заказов
+### Ожидается: 200, на складе 0 кружек
+GET {{host}}/api/stock/{{product}}
+Accept: application/json

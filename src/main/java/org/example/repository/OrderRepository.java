@@ -1,6 +1,7 @@
 package org.example.repository;
 
-import org.example.model.OrderDto;
+import org.example.dto.OrderDto;
+import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -9,6 +10,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
 
+@Repository
 public class OrderRepository {
     private final Map<Long, OrderDto> orders = new ConcurrentHashMap<>();
 
@@ -31,7 +33,7 @@ public class OrderRepository {
         orders.put(order.getId(), order);
     }
 
-    public void changeStatus(Long orderId, BiFunction<Long, OrderDto, OrderDto> rule) {
-        orders.compute(orderId, rule);
+    public OrderDto changeStatus(Long orderId, BiFunction<Long, OrderDto, OrderDto> rule) {
+        return orders.compute(orderId, rule);
     }
 }

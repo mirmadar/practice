@@ -1,11 +1,13 @@
 package org.example.service;
 
+import org.example.dto.UserDto;
 import org.example.exception.UserNotFoundException;
-import org.example.model.UserDto;
 import org.example.repository.UserRepository;
+import org.springframework.stereotype.Service;
 
 import java.util.concurrent.atomic.AtomicLong;
 
+@Service
 public class UserService {
     private final UserRepository userRepository;
     private final AtomicLong userIdCounter = new AtomicLong(0);
@@ -14,9 +16,14 @@ public class UserService {
         this.userRepository = userRepo;
     }
 
-    public UserDto getUser(Long userId) {
+    public UserDto getUserById(Long userId) {
         return userRepository.findUserById(userId)
-                .orElseThrow(() -> new UserNotFoundException("user not found"));
+                .orElseThrow(() -> new UserNotFoundException(userId));
+    }
+
+    public UserDto getUserByUsername(String username) {
+        return userRepository.findUserByUsername(username)
+                .orElseThrow(() -> new UserNotFoundException(username));
     }
 
     public UserDto createUser(String username) {
