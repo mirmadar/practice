@@ -1,4 +1,4 @@
-package org.example.model;
+package org.example.dto;
 
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -13,4 +13,6 @@ public class UserDto {
     @EqualsAndHashCode.Include
     private final Long id;
     private final String username;
+    @ToString.Exclude
+    private final String password;
 }

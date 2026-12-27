@@ -1,4 +1,4 @@
-package org.example.model;
+package org.example.dto;
 
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -32,7 +32,3 @@ public class OrderDto {
         PAID
     }
 }
-
-
-
-

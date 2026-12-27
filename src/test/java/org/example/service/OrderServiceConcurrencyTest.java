@@ -1,8 +1,8 @@
 package org.example.service;
 
+import org.example.dto.OrderDto;
+import org.example.dto.UserDto;
 import org.example.exception.OutOfStockException;
-import org.example.model.OrderDto;
-import org.example.model.UserDto;
 import org.example.repository.OrderRepository;
 import org.example.repository.StockRepository;
 import org.example.repository.UserRepository;
@@ -41,8 +41,8 @@ public class OrderServiceConcurrencyTest {
     @Test
     void oneItemTwoBuyersSequentially() {
         stockService.addProduct("mug", 1);
-        UserDto userA = userService.createUser("A");
-        UserDto userB = userService.createUser("B");
+        UserDto userA = userService.createUser("A", "123");
+        UserDto userB = userService.createUser("B", "123");
 
         orderService.createOrder(userA.getId(), "mug", 1);
         assertThrows(OutOfStockException.class, () -> orderService.createOrder(userB.getId(),
@@ -56,8 +56,8 @@ public class OrderServiceConcurrencyTest {
     @Test
     void oneItemTwoBuyersConcurrently() throws ExecutionException, InterruptedException {
         stockService.addProduct("mug", 1);
-        UserDto userA = userService.createUser("A");
-        UserDto userB = userService.createUser("B");
+        UserDto userA = userService.createUser("A", "123");
+        UserDto userB = userService.createUser("B", "123");
         int successOrder = 0;
 
         try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
@@ -128,7 +128,7 @@ public class OrderServiceConcurrencyTest {
         int failedOrder = 0;
 
         for (int i = 0; i < 100; i++) {
-            users.add(userService.createUser("user" + i));
+            users.add(userService.createUser("user" + i, "123"));
         }
 
         CountDownLatch start = new CountDownLatch(numberOfTasks);
